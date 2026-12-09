@@ -214,7 +214,16 @@
       return h('pre', null, md);
     }
     const html = DOMPurify.sanitize(marked.parse(md, { gfm: true }), { ADD_TAGS: ['details', 'summary'] });
-    return h('div', { class: 'msgbody', html });
+    const div = h('div', { class: 'msgbody', html });
+    // Collapse the long "All items checked/scanned" section into a <details> block.
+    for (const h2 of div.querySelectorAll('h2')) {
+      if (!/^all items/i.test(h2.textContent.trim())) continue;
+      const det = h('details', null, h('summary', null, h2.textContent.trim()));
+      let n = h2.nextElementSibling;
+      while (n && n.tagName !== 'H2') { const next = n.nextElementSibling; det.append(n); n = next; }
+      h2.replaceWith(det);
+    }
+    return div;
   }
 
   function errorScreen(err) {

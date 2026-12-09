@@ -1,0 +1,44 @@
+# Daily watchdog: if today's AI.TODAY report isn't posted by ~10:30 Pacific, open a GitHub issue
+# (GitHub emails the repo owner). When the report shows up, the issue is closed automatically.
+name: Daily post watchdog
+
+on:
+  schedule:
+    - cron: "30 18 * * *"   # 10:30 PST / 11:30 PDT
+    - cron: "30 22 * * *"   # 14:30 PST: re-check / auto-close
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check today's report
+        run: |
+          TODAY=$(TZ=America/Los_Angeles date +%F)
+          echo "TODAY=$TODAY" >> "$GITHUB_ENV"
+          gh label create missed-post --color B60205 --description "Daily report was not posted" --force >/dev/null
+          OPEN=$(gh issue list --label missed-post --state open --json number --jq '.[].number')
+          if python3 tools/board.py has-post "$TODAY"; then
+            for n in $OPEN; do
+              gh issue close "$n" --comment "Report for $TODAY is posted. Closing."
+            done
+          else
+            TITLE="Missed daily report: $TODAY"
+            if gh issue list --label missed-post --state open --search "$TITLE in:title" --json number --jq '.[0].number' | grep -q .; then
+              echo "Issue already open for $TODAY"
+            else
+              gh issue create --label missed-post --title "$TITLE" --body "No \`AI.TODAY\` report for **$TODAY** was found in \`docs/posts/index.json\`.
+
+          Check that Antigravity ran this morning, then follow \`AGENTS.md\` → *Daily posting routine*.
+          If a post was pushed but failed checks, see the latest **Check & deploy board** run in the Actions tab."
+            fi
+            exit 1
+          fi

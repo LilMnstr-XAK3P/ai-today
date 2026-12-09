@@ -2,6 +2,8 @@
 
 Newest first. Format: date · decision · why.
 
+- **2026-12-09** · **Antigravity** does the daily news gathering and posting, following `AGENTS.md`. Posts go through `tools/board.py` (source-rule checker + registers the post in index.json). GitHub Pages now deploys via the Actions workflow `deploy.yml`, which re-runs the checker, so a bad post never goes live. `watchdog.yml` opens a GitHub issue if no report is posted by 10:30 Pacific · Owner chose Antigravity as the daily agent; the checks make "posted every day, correctly" verifiable instead of trusted.
+
 - **2026-12-09** · Site gets a second **Light / accessible view** (toggle at top of every screen, `V` key, or `?view=light`); BBS stays the default. Light view: WCAG 2.1 AA target (all text ≥7:1), system font in rem, no CRT/blink/ASCII art, 44px touch targets, visible focus, single-key shortcuts off (WCAG 2.1.4). Both views: skip link, real links in message lists, focus moves to the page heading on navigation · Owner needs an ADA-friendly light option while keeping the BBS style primary.
 
 - **2026-12-09** · Website is **"Node AI Today"**, styled as an old FidoNet BBS; plain static HTML/CSS/JS in `/docs` (replaces the earlier Astro plan), hosted on GitHub Pages from repo `ai-today` · Owner's request for the BBS style; no build step keeps the pipeline's publish step trivial (write .md + add a JSON entry).

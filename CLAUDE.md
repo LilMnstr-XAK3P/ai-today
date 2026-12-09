@@ -15,6 +15,8 @@ All project knowledge lives in [`brain/`](brain/). Before doing any work, read:
 | [brain/models-and-costs.md](brain/models-and-costs.md) | Which AI model does which job, and the budget |
 | [brain/sources/companies.md](brain/sources/companies.md) | Official company sources to scan |
 | [brain/sources/youtubers.md](brain/sources/youtubers.md) | YouTube creators to scan |
+| [AGENTS.md](AGENTS.md) | Daily posting routine (Antigravity follows this) |
+| [tools/board.py](tools/board.py) | Post checker + publisher |
 | [brain/prompts/](brain/prompts/) | The prompts the agents use |
 | [brain/evaluation.md](brain/evaluation.md) | Bake-off plan comparing models and agents |
 | [brain/decisions-log.md](brain/decisions-log.md) | Every decision made, with date and reason |

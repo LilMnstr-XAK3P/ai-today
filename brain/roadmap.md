@@ -26,6 +26,13 @@
 - [ ] Post the first real report (from the Opus test run, once it passes the source rules)
 - [ ] RSS feed for the AI.TODAY area
 
+## Phase 2.5: Daily posting by Antigravity
+- [x] `AGENTS.md` daily routine + `brain/prompts/antigravity-daily.md`
+- [x] `tools/board.py` checker/publisher
+- [x] Deploy via Actions with checks; missed-post watchdog
+- [ ] Owner sets up Antigravity to run the routine every morning
+- [ ] First Antigravity post goes live and passes checks
+
 ## Phase 3: Automation
 - [ ] GitHub Actions daily cron
 - [ ] API key in repo secrets

@@ -46,6 +46,17 @@ GitHub Actions cron (daily, ~06:00 local)
 /.github/workflows ← daily.yml
 ```
 
+## Current operation (2026-12-09): Antigravity posts daily
+Until our own pipeline (below) is built, **Antigravity** runs the daily routine in `AGENTS.md`:
+research → write `docs/posts/YYYY-MM-DD.md` → `python3 tools/board.py add` (must print `[OK]`) → git push.
+
+Safety net:
+| Piece | What it does |
+|---|---|
+| `tools/board.py` | Validates a post (citations ↔ Sources both ways, no stray links, format, length) and registers it in `index.json` |
+| `.github/workflows/deploy.yml` | On every push: re-runs `board.py check`; deploys `docs/` to Pages **only if it passes** |
+| `.github/workflows/watchdog.yml` | 10:30 Pacific daily: no report today → opens a `missed-post` issue (emails the owner); auto-closes it once the post appears |
+
 ## Tech choices
 | Layer | Choice | Why |
 |---|---|---|

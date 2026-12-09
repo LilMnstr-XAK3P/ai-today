@@ -16,14 +16,14 @@ Every claim links to its source, and every post lists all of its sources.
 - `brain/`: project knowledge: architecture, editorial rules, sources, prompts, decisions.
 - `CLAUDE.md`: entry point for AI agents working on this repo.
 
+## Daily posting
+Antigravity posts each morning by following [`AGENTS.md`](AGENTS.md). Every push is checked by
+`tools/board.py` in GitHub Actions before it deploys, and a watchdog opens an issue if a day is missed.
+
 ## Add a post by hand
 1. Put the Markdown file in `docs/posts/`, e.g. `2026-12-10.md`.
-2. Add an entry to `docs/posts/index.json`:
-   ```json
-   { "id": "2026-12-10", "area": "AI.TODAY", "date": "2026-12-10", "time": "06:00:00",
-     "from": "AI Editor", "to": "All", "subject": "AI Today — December 10, 2026",
-     "file": "2026-12-10.md", "tearline": "Claude Opus 5.5" }
-   ```
+2. Run `python3 tools/board.py add docs/posts/2026-12-10.md`. It checks the post and registers it in `docs/posts/index.json`.
+3. Commit and push.
 
 ## Run locally
 ```sh
