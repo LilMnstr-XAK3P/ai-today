@@ -54,7 +54,8 @@ Safety net:
 | Piece | What it does |
 |---|---|
 | `tools/board.py` | Validates a post (citations ↔ Sources both ways, no stray links, format, length) and registers it in `index.json` |
-| `.github/workflows/deploy.yml` | On every push: re-runs `board.py check`; deploys `docs/` to Pages **only if it passes** |
+| `.github/workflows/deploy.yml` | On every push: `board.py guard` (posting commits may only add/edit `docs/posts/`), then `board.py check`; deploys `docs/` to Pages **only if both pass** |
+| `.agent/rules`, `.agent/workflows` | Antigravity-specific always-on rules + `/daily-post` workflow (both defer to `AGENTS.md`) |
 | `.github/workflows/watchdog.yml` | 10:30 Pacific daily: no report today → opens a `missed-post` issue (emails the owner); auto-closes it once the post appears |
 
 ## Tech choices

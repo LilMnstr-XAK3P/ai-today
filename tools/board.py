@@ -5,6 +5,7 @@ Commands
   python3 tools/board.py add docs/posts/YYYY-MM-DD.md   validate one daily report and register it in posts/index.json
   python3 tools/board.py check                          validate every AI.TODAY post + the index (used by CI before deploy)
   python3 tools/board.py has-post YYYY-MM-DD            exit 0 if a report for that date is registered, else 1
+  python3 tools/board.py guard BEFORE_SHA AFTER_SHA      CI: posting commits ("AI Today:" or touching a daily report) may only add/edit docs/posts/
 
 Rules enforced (see brain/editorial-guidelines.md):
   * file name is YYYY-MM-DD.md and matches front-matter `date`; front matter has title + date + summary
@@ -20,6 +21,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -27,6 +29,8 @@ ROOT = Path(__file__).resolve().parent.parent
 POSTS = ROOT / "docs" / "posts"
 INDEX = POSTS / "index.json"
 DAILY_AREA = "AI.TODAY"
+POST_PREFIX = "docs/posts/"
+POST_COMMIT_PREFIX = "AI Today:"
 
 WORDS_MIN, WORDS_MAX = 250, 1100          # hard limits (error)
 WORDS_SOFT_MIN, WORDS_SOFT_MAX = 450, 900  # target band (warning)
@@ -196,8 +200,34 @@ def save_index(data: dict) -> None:
     INDEX.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
+def git(*args: str) -> str:
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout
+
+
+def changes_outside_posts() -> list[str]:
+    """Files modified/added/deleted in the working tree or index outside docs/posts/."""
+    try:
+        out = git("status", "--porcelain", "--untracked-files=all")
+    except (OSError, subprocess.CalledProcessError):
+        return []  # not a git checkout: nothing to guard
+    bad = []
+    for line in out.splitlines():
+        path = line[3:].split(" -> ")[-1].strip('"')
+        if not path.startswith(POST_PREFIX):
+            bad.append(f"{line[:2].strip() or '?'} {path}")
+    return bad
+
+
 def cmd_add(path_arg: str) -> int:
     path = Path(path_arg).resolve()
+    outside = changes_outside_posts()
+    if outside:
+        print("[FAIL] Changes found OUTSIDE docs/posts/. Posting may only touch docs/posts/.")
+        for f in outside:
+            print(f"   {f}")
+        print("\nUndo them first:  git restore --staged --worktree -- <file>   (or delete new files you created),")
+        print("then run this command again. Do NOT commit these changes.")
+        return 1
     rep, meta = validate_post(path)
     rep.print()
     if rep.errors:
@@ -268,6 +298,58 @@ def cmd_has_post(date: str) -> int:
     return 0 if found else 1
 
 
+def cmd_guard(before: str, after: str) -> int:
+    """For every commit in before..after whose subject starts with "AI Today:", require that it
+    only adds/modifies files under docs/posts/, deletes nothing, and leaves the areas + other
+    areas' messages in index.json untouched."""
+    if not before or set(before) == {"0"}:
+        print("guard: no previous commit to compare (new branch); skipping")
+        return 0
+    try:
+        commits = git("rev-list", "--reverse", f"{before}..{after}").split()
+    except subprocess.CalledProcessError as e:
+        print(f"guard: cannot list commits: {e.stderr.strip()}")
+        return 1
+    failed = False
+    for c in commits:
+        subject = git("log", "-1", "--format=%s", c).strip()
+        touched = git("diff-tree", "--no-commit-id", "-r", "--name-only", c).split()
+        touches_daily = any(re.match(r"^docs/posts/\d{4}-\d{2}-\d{2}\.md$", f) for f in touched)
+        # A posting commit = titled "AI Today:" OR touching a daily report file.
+        # (Keep site/code changes in separate commits from posts.)
+        if not (subject.startswith(POST_COMMIT_PREFIX) or touches_daily):
+            continue
+        rep = Report(f"commit {c[:7]} \"{subject}\"")
+        for line in git("diff-tree", "--no-commit-id", "-r", "--name-status", "-M", c).splitlines():
+            parts = line.split("\t")
+            status, paths = parts[0], parts[1:]
+            for p in paths:
+                if not p.startswith(POST_PREFIX):
+                    rep.err(f"changes a file outside docs/posts/: {p}")
+            if status.startswith("D"):
+                rep.err(f"deletes {paths[0]}: posting must never delete files")
+            if status.startswith("R"):
+                rep.err(f"renames {paths[0]} -> {paths[-1]}: posting must never rename files")
+        try:
+            old = json.loads(git("show", f"{c}^:docs/posts/index.json"))
+            new = json.loads(git("show", f"{c}:docs/posts/index.json"))
+            if old.get("areas") != new.get("areas"):
+                rep.err("changes the message areas in index.json")
+            keep = lambda d: sorted((json.dumps(m, sort_keys=True) for m in d.get("messages", []) if m.get("area") != DAILY_AREA))
+            if keep(old) != keep(new):
+                rep.err("changes non-AI.TODAY messages in index.json (e.g. SYSOP.NEWS)")
+            old_ids = {m["id"] for m in old.get("messages", []) if m.get("area") == DAILY_AREA}
+            new_ids = {m["id"] for m in new.get("messages", []) if m.get("area") == DAILY_AREA}
+            if old_ids - new_ids:
+                rep.err(f"removes AI.TODAY entries from index.json: {', '.join(sorted(old_ids - new_ids))}")
+        except (subprocess.CalledProcessError, json.JSONDecodeError) as e:
+            rep.err(f"cannot compare index.json: {e}")
+        rep.print()
+        failed |= bool(rep.errors)
+    print("guard: passed" if not failed else "guard: FAILED. A posting commit touched something it must not.")
+    return 1 if failed else 0
+
+
 def main(argv: list[str]) -> int:
     if len(argv) >= 2 and argv[0] == "add":
         return cmd_add(argv[1])
@@ -275,6 +357,8 @@ def main(argv: list[str]) -> int:
         return cmd_check()
     if len(argv) >= 2 and argv[0] == "has-post":
         return cmd_has_post(argv[1])
+    if len(argv) >= 3 and argv[0] == "guard":
+        return cmd_guard(argv[1], argv[2])
     print(__doc__)
     return 2
 

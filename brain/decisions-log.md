@@ -2,6 +2,8 @@
 
 Newest first. Format: date · decision · why.
 
+- **2026-12-09** · Guardrails for Antigravity: detailed `AGENTS.md` (allowed/forbidden actions, exact commands, error→fix table, git trouble, stop conditions), `.agent/rules` + `.agent/workflows/daily-post.md`; `board.py add` refuses if anything outside `docs/posts/` changed; CI `board.py guard` blocks deploy if a posting commit (titled "AI Today:" or touching a daily report) edits anything outside `docs/posts/`, deletes or renames files, or alters areas or SYSOP.NEWS · Owner: Antigravity must post correctly without breaking the site.
+
 - **2026-12-09** · **Antigravity** does the daily news gathering and posting, following `AGENTS.md`. Posts go through `tools/board.py` (source-rule checker + registers the post in index.json). GitHub Pages now deploys via the Actions workflow `deploy.yml`, which re-runs the checker, so a bad post never goes live. `watchdog.yml` opens a GitHub issue if no report is posted by 10:30 Pacific · Owner chose Antigravity as the daily agent; the checks make "posted every day, correctly" verifiable instead of trusted.
 
 - **2026-12-09** · Site gets a second **Light / accessible view** (toggle at top of every screen, `V` key, or `?view=light`); BBS stays the default. Light view: WCAG 2.1 AA target (all text ≥7:1), system font in rem, no CRT/blink/ASCII art, 44px touch targets, visible focus, single-key shortcuts off (WCAG 2.1.4). Both views: skip link, real links in message lists, focus moves to the page heading on navigation · Owner needs an ADA-friendly light option while keeping the BBS style primary.

@@ -21,6 +21,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Guard - posting commits may only touch docs/posts/
+        if: github.event_name == 'push'
+        run: python3 tools/board.py guard "${{ github.event.before }}" "${{ github.sha }}"
       - name: Validate posts (source rules, format, length)
         run: python3 tools/board.py check
 
