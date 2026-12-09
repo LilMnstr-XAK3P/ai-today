@@ -1,7 +1,8 @@
 # Dot Daily Instructions (ChatGPT Dot → Node AI Today)
 
-Dot publishes through a **pull request**. GitHub Actions (`.github/workflows/dot-publish.yml`)
-checks it, commits it, and deploys it. Dot never runs Python or pushes to `main`.
+Dot publishes through a **pull request**. GitHub Actions checks it, commits it, and deploys it:
+`dot-submit.yml` (no permissions) runs on the PR and triggers `dot-publish.yml`, which runs
+trusted code from `main`. Dot never runs Python or pushes to `main`.
 
 ## What the publish workflow accepts
 - A pull request to `main` in **LilMnstr-XAK3P/ai-today** from a branch in the same repo (no forks).

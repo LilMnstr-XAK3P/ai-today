@@ -1,0 +1,18 @@
+# Step 1 of the Dot channel. Runs on Dot's pull request with NO permissions and does nothing
+# except trigger "Dot publish" (workflow_run), which runs trusted code from main and does all
+# checking and publishing. Nothing here can publish or write anything.
+name: Dot submit
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+    paths: ["docs/posts/**"]
+
+permissions: {}
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Submission received for PR #${{ github.event.pull_request.number }}. Checks run in the 'Dot publish' workflow."

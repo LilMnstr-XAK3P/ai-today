@@ -7,15 +7,16 @@
 #   3. commits exactly those two files to main and deploys via the existing Pages workflow (deploy.yml)
 #   4. on any failure: comments on the PR and opens an issue assigned to Lily
 #
-# Safety: runs on pull_request_target, so the workflow and tools/board.py always come from main.
-# Nothing from the PR is executed; the post is read with `git show` as plain data.
+# Safety: triggered by workflow_run after the permission-less "Dot submit" workflow, so this
+# workflow and tools/board.py always come from main (trusted). Nothing from the PR is executed;
+# the post is read with `git show` as plain data. (GitHub blocks pull_request_target on public
+# repos by default, so this is the recommended secure pattern.)
 name: Dot publish
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, ready_for_review]
-    branches: [main]
-    paths: ["docs/posts/**"]
+  workflow_run:
+    workflows: ["Dot submit"]
+    types: [completed]
 
 permissions: {}
 
@@ -28,8 +29,42 @@ env:
   SITE_URL: https://lilmnstr-xak3p.github.io/ai-today/
 
 jobs:
+  # Find the PR behind the submission. Silently skip forks, closed/draft PRs, and stale runs
+  # (a newer commit was pushed; its own run will handle it).
+  gate:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      go: ${{ steps.pr.outputs.go }}
+      pr: ${{ steps.pr.outputs.pr }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - id: pr
+        run: |
+          PR=$(gh api "repos/$GH_REPO/commits/$HEAD_SHA/pulls" --jq "[.[] | select(.state==\"open\" and .base.ref==\"main\" and .head.sha==\"$HEAD_SHA\")][0].number // empty")
+          if [ -z "$PR" ]; then
+            echo "No open PR to main at $HEAD_SHA (closed, or a newer commit was pushed). Skipping."
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          DRAFT=$(gh api "repos/$GH_REPO/pulls/$PR" --jq .draft)
+          if [ "$DRAFT" = "true" ]; then
+            echo "PR #$PR is a draft. Skipping."
+            echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          echo "PR #$PR at $HEAD_SHA"
+          { echo "go=true"; echo "pr=$PR"; } >> "$GITHUB_OUTPUT"
+
   publish:
-    if: github.event.pull_request.draft == false
+    needs: gate
+    if: needs.gate.outputs.go == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -40,9 +75,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      PR: ${{ github.event.pull_request.number }}
-      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+      PR: ${{ needs.gate.outputs.pr }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
     steps:
       - name: Set up
         run: echo "REASON_FILE=$RUNNER_TEMP/reason.md" >> "$GITHUB_ENV"
@@ -120,7 +155,7 @@ jobs:
       ref: ${{ needs.publish.outputs.sha }}
 
   confirm:
-    needs: [publish, deploy]
+    needs: [gate, publish, deploy]
     runs-on: ubuntu-latest
     permissions:
       pull-requests: write
@@ -128,7 +163,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      PR: ${{ github.event.pull_request.number }}
+      PR: ${{ needs.gate.outputs.pr }}
       DATE: ${{ needs.publish.outputs.date }}
       SHA: ${{ needs.publish.outputs.sha }}
     steps:
@@ -143,8 +178,8 @@ jobs:
           done
 
   notify:
-    needs: [publish, deploy]
-    if: always() && (needs.publish.result == 'failure' || needs.deploy.result == 'failure')
+    needs: [gate, publish, deploy]
+    if: always() && (needs.gate.result == 'failure' || needs.publish.result == 'failure' || needs.deploy.result == 'failure')
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -152,7 +187,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      PR: ${{ github.event.pull_request.number }}
+      PR: ${{ needs.gate.outputs.pr }}
+      GATE: ${{ needs.gate.result }}
       PUBLISH: ${{ needs.publish.result }}
       DEPLOY: ${{ needs.deploy.result }}
     steps:
@@ -164,7 +200,10 @@ jobs:
       - name: Open an issue for Lily
         run: |
           RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          if [ "$PUBLISH" = "failure" ]; then
+          if [ "$GATE" = "failure" ]; then
+            STAGE="intake"
+            WHAT="The Dot publish workflow couldn't look up the submitted PR. Nothing was published."
+          elif [ "$PUBLISH" = "failure" ]; then
             STAGE="checks"
             WHAT="Dot's submission in PR #$PR was **rejected by the checks**. Nothing was published."
           else

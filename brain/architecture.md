@@ -55,7 +55,7 @@ Safety net:
 |---|---|
 | `tools/board.py` | Validates a post (citations ↔ Sources both ways, no stray links, format, length) and registers it in `index.json` |
 | `.github/workflows/deploy.yml` | On every push: `board.py guard` (posting commits may only add/edit `docs/posts/`), then `board.py check`; deploys `docs/` to Pages **only if both pass** |
-| `.github/workflows/dot-publish.yml` + `tools/dot-intake.sh` | **Dot channel:** PR adding one new `docs/posts/<today>.md` → intake checks → `board.py has-post` + `add` → commit post + index to main → deploy via `deploy.yml` → close PR. Failure → PR comment + issue assigned to Lily. See `brain/prompts/dot-daily.md` |
+| `dot-submit.yml` → `dot-publish.yml` + `tools/dot-intake.sh` | **Dot channel:** PR adding one new `docs/posts/<today>.md` → intake checks → `board.py has-post` + `add` → commit post + index to main → deploy via `deploy.yml` → close PR. Failure → PR comment + issue assigned to Lily. See `brain/prompts/dot-daily.md` |
 | `.agent/rules`, `.agent/workflows` | Antigravity-specific always-on rules + `/daily-post` workflow (both defer to `AGENTS.md`) |
 | `.github/workflows/watchdog.yml` | 10:30 Pacific daily: no report today → opens a `missed-post` issue (emails the owner); auto-closes it once the post appears |
 
