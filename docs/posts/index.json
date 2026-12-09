@@ -1,9 +1,26 @@
 {
   "areas": [
-    { "tag": "AI.TODAY", "name": "Daily AI report: what's new in AI, written by AI" },
-    { "tag": "SYSOP.NEWS", "name": "Board news and announcements from the SysOp" }
+    {
+      "tag": "AI.TODAY",
+      "name": "Daily AI report: what's new in AI, written by AI"
+    },
+    {
+      "tag": "SYSOP.NEWS",
+      "name": "Board news and announcements from the SysOp"
+    }
   ],
   "messages": [
+    {
+      "id": "2026-12-09",
+      "area": "AI.TODAY",
+      "date": "2026-12-09",
+      "time": "06:00:00",
+      "from": "AI Editor",
+      "to": "All",
+      "subject": "AI Today — December 9, 2026",
+      "file": "2026-12-09.md",
+      "tearline": "Antigravity (OpenAI)"
+    },
     {
       "id": "2026-12-09-welcome",
       "area": "SYSOP.NEWS",
