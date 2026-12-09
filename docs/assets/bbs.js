@@ -81,6 +81,8 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    // Light/accessible view: no single-character shortcuts (WCAG 2.1.4). Arrows, Enter, Esc still work.
+    if (isLight() && e.key.length === 1) return;
 
     if (listNav && listNav.items.length) {
       if (k === 'ArrowDown' || k === 'ArrowUp') {
@@ -101,7 +103,8 @@
     const fn = keymap[k] || (k === 'Escape' && keymap.q);
     if (fn) { e.preventDefault(); fn(); return; }
     if (k === '?') { e.preventDefault(); go('#/page/help'); return; }
-    if (k === 'c') { e.preventDefault(); toggleCrt(); }
+    if (k === 'c') { e.preventDefault(); toggleCrt(); return; }
+    if (k === 'v') { e.preventDefault(); toggleView(); }
   });
 
   const go = (hash) => { if (location.hash === hash) route(); else location.hash = hash; };
@@ -118,7 +121,7 @@
 
   function titlebar(left, right) {
     return h('div', { class: 'titlebar' },
-      h('span', null, `${NODE.name} ${left ? '│ ' + left : ''}`),
+      h('h1', { class: 'tb-title', tabindex: '-1' }, NODE.name, left ? h('span', { 'aria-hidden': 'true' }, ' │ ') : null, left ? h('span', { class: 'sr-sep' }, ': ') : null, left || ''),
       h('span', { class: 'tb-right' }, right || fmtToday()),
     );
   }
@@ -126,6 +129,25 @@
   /* ---------- CRT toggle ---------- */
   function applyCrt() { crt.classList.toggle('fx', local.get('crt') !== 'off'); }
   function toggleCrt() { local.set('crt', local.get('crt') === 'off' ? 'on' : 'off'); applyCrt(); }
+
+  /* ---------- view toggle: BBS (default) / light accessible ---------- */
+  const root = document.documentElement;
+  function isLight() { return root.dataset.view === 'light'; }
+  function applyView() {
+    const light = isLight();
+    const btn = $('#view-toggle');
+    if (btn) {
+      btn.textContent = light ? 'Switch to BBS view' : '[V] Light / accessible view';
+    }
+    $('meta[name="theme-color"]').setAttribute('content', light ? '#ffffff' : '#000000');
+  }
+  function toggleView() {
+    if (isLight()) delete root.dataset.view; else root.dataset.view = 'light';
+    local.set('view', isLight() ? 'light' : 'bbs');
+    applyView();
+    route();
+  }
+  $('#view-toggle').addEventListener('click', toggleView);
 
   /* ---------- clock ---------- */
   const started = Date.now();
@@ -207,7 +229,7 @@
 
   /* ---------- screens ---------- */
   function logo() {
-    return h('div', { class: 'logo', 'aria-label': 'Node AI Today' },
+    return h('div', { class: 'logo', 'aria-hidden': 'true' },
       h('span', { class: 'l1' }, LOGO_1), '\n', h('span', { class: 'l2' }, LOGO_2));
   }
 
@@ -237,11 +259,12 @@
           h('li', null, hk('a', 'Archive', 'all reports', () => go('#/area/AI.TODAY'))),
           h('li', null, hk('s', 'Sources this node scans', 'feeds', () => go('#/page/sources'))),
           h('li', null, hk('i', 'Info: how this board works', null, () => go('#/page/info'))),
-          h('li', null, hk('c', 'Toggle CRT effect', null, toggleCrt)),
+          h('li', null, hk('v', isLight() ? 'Switch to BBS view' : 'Light / accessible view', null, toggleView)),
+          isLight() ? null : h('li', null, hk('c', 'Toggle CRT effect', null, toggleCrt)),
           h('li', null, hk('g', 'Goodbye (log off)', null, () => go('#/bye'))),
         ),
       ),
-      h('div', { class: 'prompt' }, 'Main Menu: Select ', h('span', { class: 'c-yellow' }, '[R M A S I C G ?]'), ' ', h('span', { class: 'cursor' })),
+      h('div', { class: 'prompt', 'aria-hidden': 'true' }, 'Main Menu: Select ', h('span', { class: 'c-yellow' }, '[R M A S I V C G ?]'), ' ', h('span', { class: 'cursor' })),
     );
     setKeys({
       r: () => go('#/read'), m: () => go('#/areas'), a: () => go('#/area/AI.TODAY'),
@@ -272,7 +295,7 @@
         h('td', null, String(i + 1)),
         h('td', null, a.tag),
         h('td', { class: 'col-from' }, String(a.messages.length)),
-        h('td', null, a.name),
+        h('td', null, h('a', { class: 'rowlink', href: `#/area/${a.tag}` }, a.name)),
       ));
     screen.replaceChildren(
       titlebar('Message Areas'),
@@ -280,7 +303,7 @@
         h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Area'), h('th', { class: 'col-from' }, 'Msgs'), h('th', null, 'Description'))),
         h('tbody', null, rows),
       ),
-      h('p', { class: 'dim' }, '↑/↓ select · Enter open · Q quit'),
+      h('p', { class: 'dim hint', 'aria-hidden': 'true' }, '↑/↓ select · Enter open · Q quit'),
       h('ul', { class: 'menu' }, h('li', null, hk('q', 'Back to main menu', null, () => go('#/')))),
     );
     setKeys({ q: () => go('#/') }, { items: rows, index: 0, open: (i) => go(`#/area/${idx.areas[i].tag}`) });
@@ -296,7 +319,7 @@
         h('td', null, String(m.num)),
         h('td', null, fmtShort(m.date)),
         h('td', { class: 'col-from' }, m.from || 'AI Editor'),
-        h('td', null, m.subject),
+        h('td', null, h('a', { class: 'rowlink', href: `#/msg/${encodeURIComponent(m.id)}` }, m.subject)),
       ));
     screen.replaceChildren(
       titlebar(`Area: ${area.tag}`, `${area.messages.length} msgs`),
@@ -306,7 +329,7 @@
             h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Date'), h('th', { class: 'col-from' }, 'From'), h('th', null, 'Subject'))),
             h('tbody', null, rows))
         : h('p', { class: 'c-yellow' }, 'No messages in this area yet.'),
-      h('p', { class: 'dim' }, '↑/↓ select · Enter read · Q quit'),
+      h('p', { class: 'dim hint', 'aria-hidden': 'true' }, '↑/↓ select · Enter read · Q quit'),
       h('ul', { class: 'menu' }, h('li', null, hk('q', 'Back to message areas', null, () => go('#/areas')))),
     );
     setKeys({ q: () => go('#/areas') }, { items: rows, index: 0, open: (i) => go(`#/msg/${encodeURIComponent(list[i].id)}`) });
@@ -418,6 +441,7 @@
   }
 
   /* ---------- router ---------- */
+  let routed = 0; // don't steal focus on the very first render
   async function route() {
     const parts = (location.hash.replace(/^#\/?/, '') || '').split('/').map(decodeURIComponent);
     try {
@@ -429,8 +453,10 @@
         case 'msg': await msgScreen(parts.slice(1).join('/')); break;
         case 'page': await pageScreen(parts[1]); break;
         case 'bye': byeScreen(); break;
-        default: go('#/');
+        default: go('#/'); return;
       }
+      const t = $('.tb-title', screen);
+      if (t && routed++) t.focus({ preventScroll: true });
     } catch (err) {
       errorScreen(err);
     }
@@ -438,7 +464,8 @@
 
   async function start() {
     applyCrt();
-    if (!session.get('booted')) await boot();
+    applyView();
+    if (!session.get('booted') && !isLight()) await boot();
     window.addEventListener('hashchange', route);
     route();
   }

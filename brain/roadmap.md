@@ -21,6 +21,8 @@
 ## Phase 2: Website — "Node AI Today" BBS
 - [x] FidoNet BBS-style site in `/docs`: dial-up intro, main menu, message areas, FidoNet message reader, archive, sources, info, help, CRT toggle, keyboard + touch
 - [x] Deploy to GitHub Pages (github.com/LilMnstr-XAK3P/ai-today)
+- [x] Light / accessible view toggle (WCAG 2.1 AA target)
+- [ ] Accessibility audit with a real screen reader (VoiceOver) + axe
 - [ ] Post the first real report (from the Opus test run, once it passes the source rules)
 - [ ] RSS feed for the AI.TODAY area
 

@@ -52,7 +52,7 @@ GitHub Actions cron (daily, ~06:00 local)
 | Language | Python | Best libraries for RSS (`feedparser`) and YouTube transcripts |
 | AI | Claude API (see [models-and-costs.md](models-and-costs.md)) | |
 | Scheduler | GitHub Actions cron | Free, runs in the cloud, no Mac needed |
-| Site | **Node AI Today**: FidoNet BBS-style static site in `/docs`, served by GitHub Pages | No build step; the pipeline only has to write a Markdown file + one JSON entry |
+| Site | **Node AI Today**: FidoNet BBS-style static site in `/docs`, served by GitHub Pages | No build step; the pipeline only has to write a Markdown file + one JSON entry. Two views: BBS (default) and Light / accessible (WCAG 2.1 AA) |
 | Repo | github.com/LilMnstr-XAK3P/ai-today | |
 | Secrets | `ANTHROPIC_API_KEY` in GitHub repo secrets | |
 
