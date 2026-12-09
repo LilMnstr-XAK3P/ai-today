@@ -17,6 +17,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read     # check that the Pages package is visible before deploying
 
 concurrency:
   group: pages
@@ -36,12 +37,20 @@ jobs:
       - name: Validate posts (source rules, format, length)
         run: python3 tools/board.py check
 
+  # Retry-safe Pages deploy:
+  #  * one artifact name per run attempt (github-pages-<attempt>), so "Re-run failed jobs" never
+  #    leaves two packages with the same name in one run
+  #  * wait until the uploaded package is visible to the API before deploying (fixes the
+  #    "Found 0 artifact(s)" race right after upload)
+  #  * one automatic in-job retry of the deploy step, reusing the same package
   deploy:
     needs: check
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url }}
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -50,5 +59,27 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
-      - id: deployment
+          name: ${{ env.PAGES_ARTIFACT }}
+      - name: Wait until the package is visible
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 30); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$PAGES_ARTIFACT" --jq '.total_count' || echo "?")
+            if [ "$n" = "1" ]; then echo "Package $PAGES_ARTIFACT is visible."; exit 0; fi
+            echo "Waiting for $PAGES_ARTIFACT (found: $n)..."; sleep 2
+          done
+          echo "::warning::$PAGES_ARTIFACT not visible after 60s; deploying anyway."
+      - id: deploy1
+        continue-on-error: true
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
+      - name: Pause before retry
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 20
+      - id: deploy2
+        if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}

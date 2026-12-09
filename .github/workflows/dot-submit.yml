@@ -15,4 +15,8 @@ jobs:
   submit:
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Submission received for PR #${{ github.event.pull_request.number }}. Checks run in the 'Dot publish' workflow."
+      # Block scalar + env var: in a plain YAML scalar, " #" starts a comment and truncates the command.
+      - env:
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          echo "Submission received for PR #${PR}. Checks run in the 'Dot publish' workflow."
