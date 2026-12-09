@@ -1,0 +1,19 @@
+# Decisions Log
+
+Newest first. Format: date · decision · why.
+
+- **2026-12-09** · Website is **"Node AI Today"**, styled as an old FidoNet BBS; plain static HTML/CSS/JS in `/docs` (replaces the earlier Astro plan), hosted on GitHub Pages from repo `ai-today` · Owner's request for the BBS style; no build step keeps the pipeline's publish step trivial (write .md + add a JSON entry).
+- **2026-12-09** · Bake-off, first round: Claude Opus scored best among the owner's subscribed agents; Antigravity still running · Owner's manual test with the agent test prompt.
+
+- **2026-12-09** · One standard, copy-paste agent test prompt (`brain/prompts/agent-test-prompt.md`) used unchanged for every Track B agent · Fair comparison across agents; it enforces the same source rules as the pipeline.
+
+- **2026-12-09** · Run a bake-off before launch: Track A compares models, Track B compares agent approaches (fixed pipeline, autonomous, hybrid, outside agents); anonymized scoring over 3 days · Owner's request; public benchmarks don't measure this task. The current model pick (Haiku + Opus) is provisional until then.
+
+- **2026-12-09** · Every post ends with a full `## Sources` list plus a collapsed list of all scanned items. The AI cites item IDs only; the script renders links and the Sources list; `check.py` blocks publishing if any used source is missing or any link wasn't collected · Owner's request: links must match the sources AND every source must be listed.
+
+- **2026-12-09** · Project knowledge is kept as `.md` files in `brain/` · Owner's request; gives every agent one source of truth.
+- **2026-12-09** · Report length: 2–3 minute read, TL;DR + 5–10 stories · Owner agreed.
+- **2026-12-09** · Two-model pipeline: Haiku 5.5 triage + Opus 5.5 writer · ~$12/month vs ~$75 for Opus-only; judgment is concentrated in the single write step.
+- **2026-12-09** · Publish as a webpage on GitHub (GitHub Pages) · Owner's choice; owner has a GitHub account.
+- **2026-12-09** · Scripts collect, AI only reads and writes · Cheaper, deterministic, prevents invented sources.
+- **2026-12-09** · Starter YouTuber list proposed (Theo + 17 recommendations) · Owner asked for recommendations; pending review.

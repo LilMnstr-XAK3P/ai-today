@@ -1,0 +1,282 @@
+/* Node AI Today — FidoNet BBS styling
+   Font: "IBM VGA 8x16" from The Ultimate Oldschool PC Font Pack by VileR (int10h.org), CC BY-SA 4.0 */
+
+@font-face {
+  font-family: "VGA";
+  src: url("fonts/WebPlus_IBM_VGA_8x16.woff") format("woff");
+  font-display: block;
+}
+
+:root {
+  /* CGA/VGA 16-colour palette */
+  --black: #000000;
+  --blue: #0000aa;
+  --green: #00aa00;
+  --cyan: #00aaaa;
+  --red: #aa0000;
+  --magenta: #aa00aa;
+  --brown: #aa5500;
+  --lgray: #aaaaaa;
+  --dgray: #555555;
+  --lblue: #5555ff;
+  --lgreen: #55ff55;
+  --lcyan: #55ffff;
+  --lred: #ff5555;
+  --lmagenta: #ff55ff;
+  --yellow: #ffff55;
+  --white: #ffffff;
+
+  --bg: var(--black);
+  --fg: var(--lgray);
+  --fs: 16px;
+}
+
+@media (min-width: 860px) {
+  :root { --fs: 20px; }
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "VGA", "Courier New", monospace;
+  font-size: var(--fs);
+  line-height: 1.25;
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  -webkit-text-size-adjust: 100%;
+}
+
+body { min-height: 100vh; min-height: 100dvh; }
+
+::selection { background: var(--lgray); color: var(--black); }
+
+.crt {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.screen {
+  flex: 1;
+  width: 100%;
+  max-width: calc(80ch + 32px);
+  margin: 0 auto;
+  padding: 16px 16px 24px;
+  overflow-wrap: anywhere;
+}
+
+/* CRT effect (toggle with [C]) */
+.crt.fx .screen { text-shadow: 0 0 2px currentColor; }
+.crt.fx::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(0,0,0,0) 0, rgba(0,0,0,0) 2px, rgba(0,0,0,.28) 3px);
+  z-index: 10;
+}
+.crt.fx::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0) 60%, rgba(0,0,0,.55) 100%);
+  z-index: 11;
+}
+
+/* ---------- colours ---------- */
+.c-blue { color: var(--blue); }   .c-lblue { color: var(--lblue); }
+.c-green { color: var(--green); } .c-lgreen { color: var(--lgreen); }
+.c-cyan { color: var(--cyan); }   .c-lcyan { color: var(--lcyan); }
+.c-red { color: var(--red); }     .c-lred { color: var(--lred); }
+.c-mag { color: var(--magenta); } .c-lmag { color: var(--lmagenta); }
+.c-brown { color: var(--brown); } .c-yellow { color: var(--yellow); }
+.c-white { color: var(--white); } .c-dgray { color: var(--dgray); }
+.c-lgray { color: var(--lgray); }
+
+/* ---------- title bar ---------- */
+.titlebar {
+  display: flex;
+  justify-content: space-between;
+  gap: 1ch;
+  flex-wrap: wrap;
+  background: var(--blue);
+  color: var(--yellow);
+  padding: 0 1ch;
+  margin-bottom: 1em;
+}
+.titlebar .tb-right { color: var(--lcyan); }
+
+/* ---------- logo ---------- */
+.logo {
+  margin: 0 0 .5em;
+  white-space: pre;
+  line-height: 1;
+  font-size: clamp(5px, calc((100vw - 32px) / 26), var(--fs));
+  overflow: hidden;
+}
+.logo .l1 { color: var(--lcyan); }
+.logo .l2 { color: var(--yellow); }
+
+/* ---------- panels (double-line box) ---------- */
+.panel {
+  border: 4px double var(--cyan);
+  padding: .5em 1ch;
+  margin: 0 0 1em;
+}
+.panel { min-width: 0; }
+.panel > .ptitle {
+  padding: 0 1ch;
+  color: var(--black);
+  background: var(--lgray);
+}
+.kv { margin: 0; display: grid; grid-template-columns: max-content 1fr; column-gap: 1ch; }
+.kv dt { color: var(--cyan); }
+.kv dd { margin: 0; color: var(--white); }
+
+/* ---------- menus ---------- */
+.menu { list-style: none; margin: 0; padding: 0; }
+.menu li { margin: 0; }
+.hk {
+  display: flex;
+  gap: 1ch;
+  width: 100%;
+  padding: 0 1ch;
+  font: inherit;
+  color: var(--lgray);
+  background: transparent;
+  border: 0;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hk .key { color: var(--cyan); white-space: pre; }
+.hk .key b { color: var(--yellow); font-weight: normal; }
+.hk .label { color: var(--white); }
+.hk .desc { color: var(--dgray); margin-left: auto; text-align: right; }
+.hk:hover, .hk:focus-visible, .hk.sel {
+  outline: none;
+  background: var(--cyan);
+}
+.hk:hover .label, .hk:focus-visible .label, .hk.sel .label,
+.hk:hover .desc, .hk:focus-visible .desc, .hk.sel .desc,
+.hk:hover .key, .hk:focus-visible .key, .hk.sel .key { color: var(--black); }
+.hk:hover .key b, .hk:focus-visible .key b, .hk.sel .key b { color: var(--white); }
+
+.prompt { margin-top: 1em; color: var(--lgreen); }
+.cursor {
+  display: inline-block;
+  width: 1ch;
+  height: 1em;
+  vertical-align: text-bottom;
+  background: var(--lgray);
+  animation: blink 1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cursor { animation: none; } }
+
+/* ---------- message list ---------- */
+.msglist { width: 100%; border-collapse: collapse; }
+.msglist th {
+  text-align: left;
+  color: var(--yellow);
+  background: var(--blue);
+  font-weight: normal;
+  padding: 0 1ch;
+}
+.msglist td { padding: 0 1ch; vertical-align: top; }
+.msglist tr.row { cursor: pointer; }
+.msglist tr.row td:nth-child(1) { color: var(--lcyan); text-align: right; }
+.msglist tr.row td:nth-child(2) { color: var(--lgreen); white-space: nowrap; }
+.msglist tr.row td:nth-child(3) { color: var(--lmagenta); }
+.msglist tr.row td:nth-child(4) { color: var(--white); }
+.msglist tr.row:hover td, .msglist tr.row.sel td { background: var(--cyan); color: var(--black); }
+@media (max-width: 600px) { .msglist .col-from { display: none; } }
+
+/* ---------- message header (FidoNet style) ---------- */
+.msghdr {
+  background: var(--blue);
+  padding: .25em 1ch;
+  margin-bottom: 1em;
+}
+.msghdr .kv dt { color: var(--lcyan); }
+.msghdr .kv dd { color: var(--white); white-space: pre-wrap; }
+.msghdr .kv dt { white-space: pre; }
+.msghdr .kv dd .addr { color: var(--yellow); }
+.msghdr .kv dd .flags { color: var(--lgreen); }
+
+/* ---------- message body (rendered markdown) ---------- */
+.msgbody { color: var(--lgray); }
+.msgbody h1 { font-size: 1em; color: var(--yellow); margin: 0 0 1em; font-weight: normal; }
+.msgbody h1::before { content: "══ "; color: var(--brown); }
+.msgbody h2 { font-size: 1em; color: var(--lcyan); margin: 1.5em 0 .25em; font-weight: normal; }
+.msgbody h2::before { content: "■ "; color: var(--cyan); }
+.msgbody h3 { font-size: 1em; color: var(--lgreen); margin: 1em 0 .25em; font-weight: normal; }
+.msgbody h3::before { content: "» "; }
+.msgbody p { margin: 0 0 .75em; }
+.msgbody strong { color: var(--white); font-weight: normal; }
+.msgbody em { color: var(--lmagenta); font-style: normal; }
+.msgbody a { color: var(--lgreen); text-decoration: underline; text-underline-offset: 2px; }
+.msgbody a:hover, .msgbody a:focus-visible { background: var(--lgreen); color: var(--black); outline: none; }
+.msgbody blockquote {
+  margin: 0 0 1em;
+  padding: 0 0 0 1ch;
+  border-left: 1ch solid var(--magenta);
+  color: var(--lmagenta);
+}
+.msgbody blockquote p { margin: 0; }
+.msgbody ul, .msgbody ol { margin: 0 0 .75em; padding-left: 3ch; }
+.msgbody ul { list-style: none; }
+.msgbody ul > li::before { content: "■"; color: var(--cyan); display: inline-block; width: 2ch; margin-left: -2ch; }
+.msgbody li { margin: 0 0 .15em; }
+.msgbody code { color: var(--yellow); font-family: inherit; }
+.msgbody pre { white-space: pre-wrap; color: var(--yellow); margin: 0 0 1em; }
+.msgbody hr { border: 0; border-top: 4px double var(--dgray); margin: 1em 0; }
+.msgbody table { border-collapse: collapse; margin: 0 0 1em; }
+.msgbody th { color: var(--yellow); background: var(--blue); font-weight: normal; text-align: left; padding: 0 1ch; }
+.msgbody td { padding: 0 1ch; border-bottom: 1px dotted var(--dgray); }
+.msgbody details { margin: 0 0 1em; border: 4px double var(--dgray); padding: 0 1ch; }
+.msgbody summary { cursor: pointer; color: var(--lcyan); }
+
+.tearline { color: var(--dgray); margin-top: 1.5em; white-space: pre-wrap; }
+.tearline .origin { color: var(--lcyan); }
+
+/* ---------- nav bar under messages ---------- */
+.navbar { display: flex; flex-wrap: wrap; gap: 0 2ch; margin-top: 1em; border-top: 4px double var(--dgray); padding-top: .5em; }
+.navbar .hk { width: auto; padding: 0 .5ch; }
+
+/* ---------- boot / modem ---------- */
+.boot { white-space: pre-wrap; color: var(--lgray); }
+.boot .ok { color: var(--lgreen); }
+.boot .hi { color: var(--white); }
+.boot .warn { color: var(--yellow); }
+.skip { color: var(--dgray); margin-top: 1em; }
+
+/* ---------- status bar ---------- */
+.statusbar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 2ch;
+  padding: 0 1ch;
+  background: var(--cyan);
+  color: var(--black);
+}
+.statusbar .sb-node { color: var(--blue); }
+.statusbar b { font-weight: normal; color: var(--white); }
+@media (max-width: 600px) {
+  .statusbar .sb-addr, .statusbar .sb-baud { display: none; }
+}
+
+.error { color: var(--lred); }
+.dim { color: var(--dgray); }
+.noscript { color: var(--yellow); padding: 16px; }
+
+/* help overlay */
+.help { margin-top: 1em; }

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Node AI Today</title>
+  <meta name="description" content="A FidoNet-style bulletin board with a daily AI-written report on what's new in AI.">
+  <meta name="theme-color" content="#000000">
+  <link rel="preload" href="assets/fonts/WebPlus_IBM_VGA_8x16.woff" as="font" type="font/woff" crossorigin>
+  <link rel="stylesheet" href="assets/bbs.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%230000aa'/%3E%3Ctext x='8' y='12.5' font-family='monospace' font-size='11' font-weight='bold' fill='%23ffff55' text-anchor='middle'%3EAI%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+  <div class="crt" id="crt">
+    <main id="screen" class="screen" aria-live="polite"></main>
+    <footer class="statusbar" id="statusbar">
+      <span class="sb-node">Node AI Today</span>
+      <span class="sb-addr">2:5020/2026</span>
+      <span class="sb-user">Guest</span>
+      <span class="sb-baud">33600 bps</span>
+      <span class="sb-time">Online <b id="sb-clock">00:00</b></span>
+      <span class="sb-help">[?] Help</span>
+    </footer>
+  </div>
+  <noscript><p class="noscript">This board needs JavaScript to dial in.</p></noscript>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+  <script src="assets/bbs.js"></script>
+</body>
+</html>
