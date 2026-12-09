@@ -246,6 +246,11 @@ Notes for the owner: <anything outside docs/posts/ that looked wrong, or "none">
 
 ---
 
+## 2b. Publishing via pull request (ChatGPT Dot)
+Agents that can't run git or Python, like Dot, publish by opening a PR that adds only
+`docs/posts/<today>.md`. The `Dot publish` workflow checks it, commits it, and deploys it. Full
+instructions: `brain/prompts/dot-daily.md`. Steps 3–7 above still define what a good post is.
+
 ## 3. Corrections (fixing a report that's already live)
 1. `git pull --rebase`
 2. Edit the same `docs/posts/YYYY-MM-DD.md`. Never create a second file for the same day.

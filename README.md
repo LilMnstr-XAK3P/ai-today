@@ -20,6 +20,10 @@ Every claim links to its source, and every post lists all of its sources.
 Antigravity posts each morning by following [`AGENTS.md`](AGENTS.md). Every push is checked by
 `tools/board.py` in GitHub Actions before it deploys, and a watchdog opens an issue if a day is missed.
 
+### Dot (pull request channel)
+ChatGPT Dot opens a PR that adds one new `docs/posts/<today>.md`. The **Dot publish** workflow
+validates it, commits it with the regenerated index, and deploys it. See `brain/prompts/dot-daily.md`.
+
 ## Add a post by hand
 1. Put the Markdown file in `docs/posts/`, e.g. `2026-12-10.md`.
 2. Run `python3 tools/board.py add docs/posts/2026-12-10.md`. It checks the post and registers it in `docs/posts/index.json`.

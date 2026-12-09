@@ -1,0 +1,187 @@
+# Dot publishing workflow (dedicated channel for ChatGPT Dot).
+#
+# Dot opens a pull request to main that adds ONE new file: docs/posts/YYYY-MM-DD.md (today, Pacific).
+# This workflow:
+#   1. rejects anything else (other files, edits, deletes, wrong date, forks)
+#   2. runs `board.py has-post` (one edition per Pacific day) and `board.py add` (validate + regenerate index.json)
+#   3. commits exactly those two files to main and deploys via the existing Pages workflow (deploy.yml)
+#   4. on any failure: comments on the PR and opens an issue assigned to Lily
+#
+# Safety: runs on pull_request_target, so the workflow and tools/board.py always come from main.
+# Nothing from the PR is executed; the post is read with `git show` as plain data.
+name: Dot publish
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+    branches: [main]
+    paths: ["docs/posts/**"]
+
+permissions: {}
+
+concurrency:
+  group: dot-publish
+  cancel-in-progress: false
+
+env:
+  OWNER_LOGIN: LilMnstr-XAK3P
+  SITE_URL: https://lilmnstr-xak3p.github.io/ai-today/
+
+jobs:
+  publish:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      date: ${{ steps.intake.outputs.date }}
+      sha: ${{ steps.commit.outputs.sha }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+    steps:
+      - name: Set up
+        run: echo "REASON_FILE=$RUNNER_TEMP/reason.md" >> "$GITHUB_ENV"
+
+      - name: Check out main (trusted code only)
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Reject forks
+        run: |
+          if [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ]; then
+            echo "Pull requests from forks are not accepted." >> "$REASON_FILE"
+            exit 1
+          fi
+
+      - name: List the PR's changed files
+        run: |
+          gh api --paginate "repos/$GH_REPO/pulls/$PR/files" --jq '.[] | [.status, .filename] | @tsv' > "$RUNNER_TEMP/files.tsv"
+          cat "$RUNNER_TEMP/files.tsv"
+          git fetch --no-tags origin "pull/$PR/head"
+          git cat-file -e "$HEAD_SHA^{commit}" 2>/dev/null || git fetch --no-tags origin "$HEAD_SHA"
+
+      - name: Intake (one new post, today, not yet published) + board.py has-post/add
+        id: intake
+        run: bash tools/dot-intake.sh "$RUNNER_TEMP/files.tsv" "$HEAD_SHA"
+
+      - name: Commit the post + index to main
+        id: commit
+        env:
+          DATE: ${{ steps.intake.outputs.date }}
+        run: |
+          git config user.name "Dot publish (GitHub Actions)"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "docs/posts/$DATE.md" docs/posts/index.json
+          git commit -m "AI Today: $DATE" -m "Published from PR #$PR by the Dot publish workflow."
+          if ! git push origin HEAD:main; then
+            echo "Couldn't push to main (it changed while publishing). Re-run this workflow, or push an empty commit to the PR." >> "$REASON_FILE"
+            exit 1
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Tell Dot what went wrong (PR comment)
+        if: failure()
+        run: |
+          {
+            echo "### ❌ Not published"
+            echo
+            if [ -s "$REASON_FILE" ]; then cat "$REASON_FILE"; else echo "An unexpected error occurred. See the run log."; fi
+            echo
+            echo "Run log: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo
+            echo "_Fix the post and push a new commit to this PR. The checks will run again._"
+          } > "$RUNNER_TEMP/comment.md"
+          gh pr comment "$PR" --body-file "$RUNNER_TEMP/comment.md" || true
+          cp "$RUNNER_TEMP/comment.md" "$RUNNER_TEMP/failure.md"
+
+      - name: Keep failure details for the notify job
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure
+          path: ${{ runner.temp }}/failure.md
+          if-no-files-found: ignore
+
+  deploy:
+    needs: publish
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ needs.publish.outputs.sha }}
+
+  confirm:
+    needs: [publish, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      DATE: ${{ needs.publish.outputs.date }}
+      SHA: ${{ needs.publish.outputs.sha }}
+    steps:
+      - name: Close the PR with a link, resolve old failure issues
+        run: |
+          gh pr close "$PR" --comment "### ✅ Published: AI Today $DATE
+
+          Committed to main as $SHA (post + regenerated index) and deployed.
+          Live: ${SITE_URL}#/read"
+          for n in $(gh issue list --label publish-failed --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Resolved: AI Today $DATE published from PR #$PR."
+          done
+
+  notify:
+    needs: [publish, deploy]
+    if: always() && (needs.publish.result == 'failure' || needs.deploy.result == 'failure')
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      PR: ${{ github.event.pull_request.number }}
+      PUBLISH: ${{ needs.publish.result }}
+      DEPLOY: ${{ needs.deploy.result }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: failure
+          path: ${{ runner.temp }}
+        continue-on-error: true
+      - name: Open an issue for Lily
+        run: |
+          RUN_URL="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$PUBLISH" = "failure" ]; then
+            STAGE="checks"
+            WHAT="Dot's submission in PR #$PR was **rejected by the checks**. Nothing was published."
+          else
+            STAGE="deployment"
+            WHAT="The post from PR #$PR passed the checks and was committed to main, but **deployment to GitHub Pages failed**. The live site still shows the previous version. To retry, re-run the failed jobs: $RUN_URL"
+          fi
+          gh label create publish-failed --color B60205 --description "Dot publish failed" --force >/dev/null
+          {
+            echo "@$OWNER_LOGIN: $WHAT"
+            echo
+            if [ -s "$RUNNER_TEMP/failure.md" ]; then cat "$RUNNER_TEMP/failure.md"; fi
+            echo
+            echo "- PR: #$PR"
+            echo "- Run: $RUN_URL"
+          } > "$RUNNER_TEMP/issue.md"
+          gh issue create \
+            --title "Dot publish failed ($STAGE): PR #$PR" \
+            --label publish-failed \
+            --assignee "$OWNER_LOGIN" \
+            --body-file "$RUNNER_TEMP/issue.md"

@@ -33,6 +33,12 @@
 - [ ] Owner sets up Antigravity to run the routine every morning
 - [ ] First Antigravity post goes live and passes checks
 
+## Phase 2.6: Dot publishing channel
+- [x] `dot-publish.yml` + `tools/dot-intake.sh`; deploy via `deploy.yml` (workflow_call)
+- [x] Instructions + prompt: `brain/prompts/dot-daily.md`
+- [ ] Owner connects Dot to GitHub (connector or Codex) and schedules the prompt
+- [ ] First Dot PR published end-to-end
+
 ## Phase 3: Automation
 - [ ] GitHub Actions daily cron
 - [ ] API key in repo secrets

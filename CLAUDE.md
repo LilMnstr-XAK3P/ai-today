@@ -17,6 +17,7 @@ All project knowledge lives in [`brain/`](brain/). Before doing any work, read:
 | [brain/sources/youtubers.md](brain/sources/youtubers.md) | YouTube creators to scan |
 | [AGENTS.md](AGENTS.md) | Daily posting routine (Antigravity follows this) |
 | [tools/board.py](tools/board.py) | Post checker + publisher |
+| [brain/prompts/dot-daily.md](brain/prompts/dot-daily.md) | ChatGPT Dot publishing channel (PR → checks → publish) |
 | [brain/prompts/](brain/prompts/) | The prompts the agents use |
 | [brain/evaluation.md](brain/evaluation.md) | Bake-off plan comparing models and agents |
 | [brain/decisions-log.md](brain/decisions-log.md) | Every decision made, with date and reason |
