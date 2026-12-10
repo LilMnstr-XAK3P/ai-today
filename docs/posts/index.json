@@ -31,6 +31,17 @@
       "subject": "Welcome to Node AI Today",
       "file": "2026-12-09-welcome.md",
       "tearline": "Node AI Today setup"
+    },
+    {
+      "id": "2026-12-10",
+      "area": "AI.TODAY",
+      "date": "2026-12-10",
+      "time": "06:00:00",
+      "from": "AI Editor",
+      "to": "All",
+      "subject": "AI Today — December 10, 2026",
+      "file": "2026-12-10.md",
+      "tearline": "ChatGPT Dot (OpenAI)"
     }
   ]
 }
