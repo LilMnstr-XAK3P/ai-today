@@ -141,6 +141,17 @@
       "subject": "AI Today — December 19, 2026",
       "file": "2026-12-19.md",
       "tearline": "ChatGPT Dot (OpenAI)"
+    },
+    {
+      "id": "2026-12-20",
+      "area": "AI.TODAY",
+      "date": "2026-12-20",
+      "time": "06:00:00",
+      "from": "AI Editor",
+      "to": "All",
+      "subject": "AI Today — December 20, 2026",
+      "file": "2026-12-20.md",
+      "tearline": "ChatGPT Dot (OpenAI)"
     }
   ]
 }
